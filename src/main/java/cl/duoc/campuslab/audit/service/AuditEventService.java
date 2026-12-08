@@ -4,6 +4,7 @@ package cl.duoc.campuslab.audit.service;
 import cl.duoc.campuslab.audit.entity.AuditEvent;
 import cl.duoc.campuslab.audit.repository.AuditEventRepository;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,11 +16,20 @@ public class AuditEventService {
 
     private final AuditEventRepository repository;
 
-    public AuditEventService(AuditEventRepository repository) {
+    private final ApplicationEventPublisher eventPublisher;
+
+    public AuditEventService(
+            AuditEventRepository repository,
+            ApplicationEventPublisher eventPublisher
+    ) {
         this.repository = repository;
+        this.eventPublisher = eventPublisher;
     }
 
-    // Guardar evento recibido desde Kafka
+    // ==========================================
+    // GUARDAR EVENTO - VERSION ORIGINAL
+    // ==========================================
+
     @Transactional
     public void saveEvent(
             String eventId,
@@ -28,6 +38,7 @@ public class AuditEventService {
             String status,
             LocalDateTime timestamp
     ) {
+
         saveEvent(
                 eventId,
                 eventType,
@@ -37,6 +48,10 @@ public class AuditEventService {
                 timestamp
         );
     }
+
+    // ==========================================
+    // GUARDAR EVENTO KAFKA CON RESOURCE ID
+    // ==========================================
 
     @Transactional
     public void saveEvent(
@@ -50,6 +65,7 @@ public class AuditEventService {
 
         // Evitar guardar el mismo evento dos veces.
         if (repository.existsByEventId(eventId)) {
+
             return;
         }
 
@@ -62,20 +78,46 @@ public class AuditEventService {
                 timestamp
         );
 
+        // Persistir el evento recibido desde Kafka.
         repository.saveAndFlush(event);
+
+        // Publicar un evento interno de Spring.
+        // El listener SSE lo procesara solamente
+        // despues de confirmar la transaccion.
+        eventPublisher.publishEvent(
+                new AuditSavedNotification(eventId)
+        );
     }
 
-    // Consultar todos los eventos
+    // ==========================================
+    // CONSULTAR TODOS LOS EVENTOS
+    // ==========================================
+
     @Transactional(readOnly = true)
     public List<AuditEvent> getAllEvents() {
+
         return repository.findAllByOrderByReceivedAtDesc();
     }
 
-    // Consultar eventos por reserva
+    // ==========================================
+    // CONSULTAR EVENTOS POR RESERVA
+    // ==========================================
+
     @Transactional(readOnly = true)
-    public List<AuditEvent> getEventsByBookingId(Long bookingId) {
+    public List<AuditEvent> getEventsByBookingId(
+            Long bookingId
+    ) {
+
         return repository.findByBookingIdOrderByReceivedAtDesc(
                 bookingId
         );
     }
+
+    // ==========================================
+    // NOTIFICACION INTERNA DE SPRING
+    // ==========================================
+
+    public record AuditSavedNotification(
+            String eventId
+    ) {}
 }

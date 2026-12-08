@@ -1,10 +1,23 @@
 
+# ==========================================
+# CAMPUSLAB - MICROSERVICIO AUDITORIA
+# ==========================================
+
 server:
   port: 8084
 
 spring:
+
+  # ==========================================
+  # APLICACION
+  # ==========================================
+
   application:
     name: ms-campuslab-audit
+
+  # ==========================================
+  # BASE DE DATOS H2
+  # ==========================================
 
   datasource:
     url: ${DB_URL:jdbc:h2:file:./data/campuslab-audit}
@@ -16,6 +29,23 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: false
+
+  # ==========================================
+  # MICROSOFT ENTRA ID - JWT
+  # ==========================================
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://login.microsoftonline.com/902cf874-0ee4-4917-b9cb-6b55af9993be/v2.0
+
+          audiences:
+            - 36ccc99d-6294-4333-a064-d62fa6237c7c
+
+  # ==========================================
+  # APACHE KAFKA
+  # ==========================================
 
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092,localhost:19093,localhost:19094}
@@ -34,6 +64,10 @@ spring:
 
     listener:
       ack-mode: manual_immediate
+
+# ==========================================
+# TOPICOS DE CAMPUSLAB
+# ==========================================
 
 campuslab:
   kafka:
