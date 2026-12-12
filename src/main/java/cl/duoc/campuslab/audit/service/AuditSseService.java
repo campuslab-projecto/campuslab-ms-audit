@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.http.MediaType;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -136,6 +137,25 @@ public class AuditSseService {
     // MENSAJE SSE
     // ==========================================
 
+    // HEARTBEAT SSE CADA 15 SEGUNDOS
+    @Scheduled(fixedRate = 15000)
+    public void sendHeartbeat() {
+        for (SseEmitter emitter : emitters) {
+            try {
+                synchronized (emitter) {
+                    emitter.send(
+                        SseEmitter.event().comment("heartbeat")
+                    );
+                }
+            } catch (IOException | IllegalStateException exception) {
+                emitters.remove(emitter);
+                log.debug(
+                    "Cliente SSE desconectado durante heartbeat: {}",
+                    exception.getMessage()
+                );
+            }
+        }
+    }
     public record AuditUpdateMessage(
             String type,
             String eventId
