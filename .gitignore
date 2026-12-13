@@ -34,3 +34,14 @@ build/
 
 # Base de datos H2 local
 /data/
+
+# Archivos que no deben subirse
+*.tar
+*.bak
+*.bak-*
+target/
+*.pem
+.env
+.env.*
+node_modules/
+
